@@ -5,6 +5,9 @@ const QRCode = require("qrcode");
 const app = express();
 app.use(express.json());
 app.use(express.static("public"));
+app.get("/", function (req, res) {
+  res.redirect("/verifier.html");
+});
 
 // Mock UIDAI issuer: a test key pair. In production, UIDAI's public key is used.
 const issuer = crypto.generateKeyPairSync("ed25519");
