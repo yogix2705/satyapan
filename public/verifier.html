@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satyapan Verify</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="tri"></div>
+<header><div class="hin">
+<svg class="logo" viewBox="0 0 40 46"><path d="M20 2 36 8v14c0 11-7 19-16 22C11 41 4 33 4 22V8z" fill="#fff"/><path d="M12 23l6 6 11-13" stroke="#0E7C7B" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div><b id="title"></b><small id="sub"></small></div>
+</div></header>
+<div class="wrap">
+<div class="tools">
+<select id="lang"><option value="en">English</option><option value="ta">தமிழ்</option></select>
+</div>
+<div class="steps" id="steps"></div>
+<div class="card">
+<select id="purpose" class="full">
+<option value="room" id="o1"></option>
+<option value="job" id="o2"></option>
+<option value="clinic" id="o3"></option>
+</select>
+<label><input type="checkbox" id="over"> <span id="overLbl"></span></label>
+<button class="btn" id="go"></button>
+</div>
+<img id="qr" class="qrbox" alt="QR code">
+<div id="out"></div>
+<div class="card"><b id="logT"></b><ul class="log" id="log"></ul></div>
+<p class="foot" id="foot"></p>
+</div>
+<div id="toast"></div>
+<script>
+var $ = function (x) { return document.getElementById(x); };
+var reqId = null;
+var timer = null;
+var expiry = 0;
+var cur = { status: "idle" };
+var LOG = [];
+
+var X = {
+  en: {
+    title: "Satyapan Verify",
+    sub: "Landlord side. Aadhaar Wallet ideathon concept",
+    foot: "Concept prototype. Not an official government site. All data is simulated.",
+    steps: ["Request", "Scan", "Consent", "Verified", "Deleted"],
+    o1: "I am renting out a room",
+    o2: "I am hiring a worker",
+    o3: "Patient check-in at my clinic",
+    over: "Simulate over-asking (address, date of birth)",
+    go: "Create QR request",
+    logT: "Live activity log",
+    logEmpty: "No events yet.",
+    waiting: "Waiting for the person to scan. Request ",
+    reviewing: "The person is reviewing the request.",
+    cardT: "Verification Card",
+    nameL: "Name",
+    photoL: "Photo",
+    liveL: "Live person",
+    validL: "Valid till",
+    noA: "No Aadhaar number. No photocopy.",
+    helped: "Helped by: ",
+    valid: "Valid for ",
+    denied: "Person said no. Nothing was shared. Please accept another ID.",
+    deleted: "Deleted",
+    proofL: "Proof: ",
+    sWait: "Request created. Please ask the person to scan the QR code.",
+    sRevw: "The person is reviewing the request.",
+    sVer: "Verified. The person is confirmed.",
+    sDen: "The person said no. Please accept another ID.",
+    sRev: "The data was deleted."
+  },
+  ta: {
+    title: "சத்யாபன் சரிபார்ப்பு",
+    sub: "வீட்டு உரிமையாளர் பக்கம். ஆதார் வாலட் ஐடியாத்தான் கருத்து",
+    foot: "கருத்து முன்மாதிரி. அரசு அதிகாரப்பூர்வ தளம் அல்ல. அனைத்து தரவும் போலியானது.",
+    steps: ["கோரிக்கை", "ஸ்கேன்", "சம்மதம்", "சரிபார்ப்பு", "நீக்கம்"],
+    o1: "நான் அறை வாடகைக்கு விடுகிறேன்",
+    o2: "நான் வேலைக்கு ஆள் எடுக்கிறேன்",
+    o3: "என் கிளினிக்கில் நோயாளி பதிவு",
+    over: "அதிகமாகக் கேட்பதை சோதிக்க (முகவரி, பிறந்த தேதி)",
+    go: "QR கோரிக்கை உருவாக்கு",
+    logT: "நேரடி செயல்பாட்டுப் பதிவு",
+    logEmpty: "இன்னும் நிகழ்வுகள் இல்லை.",
+    waiting: "அவர் ஸ்கேன் செய்யக் காத்திருக்கிறோம். கோரிக்கை ",
+    reviewing: "அவர் கோரிக்கையைப் பார்க்கிறார்.",
+    cardT: "சரிபார்ப்பு அட்டை",
+    nameL: "பெயர்",
+    photoL: "புகைப்படம்",
+    liveL: "நேரடி நபர்",
+    validL: "செல்லும் வரை",
+    noA: "ஆதார் எண் இல்லை. நகல் இல்லை.",
+    helped: "உதவியவர்: ",
+    valid: "செல்லுபடி நேரம் ",
+    denied: "அவர் வேண்டாம் என்றார். எதுவும் பகிரப்படவில்லை. வேறு அடையாள அட்டையை ஏற்கவும்.",
+    deleted: "நீக்கப்பட்டது",
+    proofL: "சான்று: ",
+    sWait: "கோரிக்கை உருவாக்கப்பட்டது. QR குறியீட்டை ஸ்கேன் செய்யச் சொல்லுங்கள்.",
+    sRevw: "அவர் கோரிக்கையைப் பார்க்கிறார்.",
+    sVer: "சரிபார்க்கப்பட்டது. நபர் உறுதி செய்யப்பட்டார்.",
+    sDen: "அவர் வேண்டாம் என்றார். வேறு அடையாள அட்டையை ஏற்கவும்.",
+    sRev: "தரவு நீக்கப்பட்டது."
+  }
+};
+var V = {
+  match: ["match", "பொருந்துகிறது"],
+  confirmed: ["confirmed", "உறுதி"]
+};
+var MAP = { waiting: "sWait", opened: "sRevw", verified: "sVer", denied: "sDen", revoked: "sRev" };
+var TICK = "<svg class='tick' viewBox='0 0 52 52'><circle cx='26' cy='26' r='24' fill='none' stroke='#138808' stroke-width='3'/><path d='M14 27l8 8 16-17' fill='none' stroke='#138808' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+
+function lang() { return $("lang").value; }
+function t() { return X[lang()]; }
+function val(k) { return V[k] ? V[k][lang() === "ta" ? 1 : 0] : k; }
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+function say(text) {
+  try {
+    var code = lang() === "ta" ? "ta-IN" : "en-IN";
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = code;
+    var pre = code.slice(0, 2);
+    var v = speechSynthesis.getVoices().filter(function (x) {
+      return x.lang.toLowerCase().indexOf(pre) === 0;
+    })[0];
+    if (v) { u.voice = v; }
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function toast(text) {
+  var e = $("toast");
+  e.textContent = text;
+  e.className = "show";
+  setTimeout(function () { e.className = ""; }, 2800);
+}
+
+function stepIdx() {
+  var s = cur.status;
+  if (s === "waiting") return 1;
+  if (s === "opened") return 2;
+  if (s === "denied") return 2;
+  if (s === "verified") return 3;
+  if (s === "revoked") return 5;
+  return 0;
+}
+
+function renderSteps() {
+  var s = t().steps;
+  var i = stepIdx();
+  var h = "";
+  for (var k = 0; k < s.length; k++) {
+    var c = k < i ? "step done" : (k === i ? "step on" : "step");
+    h += "<div class='" + c + "'><div class='dot'>" + (k < i ? "✔" : (k + 1)) + "</div>" + s[k] + "</div>";
+  }
+  $("steps").innerHTML = h;
+}
+
+function renderLog() {
+  var T = t();
+  if (!LOG.length) { $("log").innerHTML = "<li>" + T.logEmpty + "</li>"; return; }
+  var h = "";
+  for (var i = LOG.length - 1; i >= 0; i--) {
+    h += "<li>" + LOG[i].time + "  " + T[MAP[LOG[i].status]] + "</li>";
+  }
+  $("log").innerHTML = h;
+}
+
+function tick() {
+  var e = $("cd");
+  if (!e) return;
+  var ms = expiry - Date.now();
+  if (ms < 0) ms = 0;
+  var s = Math.floor(ms / 1000);
+  e.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
+}
+setInterval(tick, 1000);
+
+function paint() {
+  var T = t();
+  $("title").textContent = T.title;
+  $("sub").textContent = T.sub;
+  $("foot").textContent = T.foot;
+  $("o1").textContent = T.o1;
+  $("o2").textContent = T.o2;
+  $("o3").textContent = T.o3;
+  $("overLbl").textContent = T.over;
+  $("go").textContent = T.go;
+  $("logT").textContent = T.logT;
+  var s = cur.status;
+  var showQr = (s === "waiting" || s === "opened");
+  $("qr").style.display = showQr ? "block" : "none";
+  $("qr").className = "qrbox" + (s === "waiting" ? " pulse" : "");
+  var h = "";
+  if (s === "waiting") {
+    h = "<div class='card'>" + T.waiting + "<b>" + reqId + "</b></div>";
+  } else if (s === "opened") {
+    h = "<div class='card'>" + T.reviewing + "</div>";
+  } else if (s === "verified") {
+    h = "<div class='card ok'>" + TICK + "<h3>" + T.cardT + "</h3>";
+    h += "<div class='row'><span>" + T.nameL + "</span><b>" + cur.card.name + "</b></div>";
+    h += "<div class='row'><span>" + T.photoL + "</span><b>✔ " + val(cur.card.photo) + "</b></div>";
+    if (cur.card.live) { h += "<div class='row'><span>" + T.liveL + "</span><b>✔ " + val(cur.card.live) + "</b></div>"; }
+    h += "<div class='row'><span>" + T.validL + "</span><b>" + cur.card.validTill + "</b></div>";
+    h += "<div class='row'><small>" + T.noA + "</small></div>";
+    if (cur.helper) { h += "<div class='row'><small>" + T.helped + cur.helper + "</small></div>"; }
+    h += "<div class='count'>" + T.valid + "<span id='cd'></span></div></div>";
+  } else if (s === "denied") {
+    h = "<div class='card bad'>" + T.denied + "</div>";
+  } else if (s === "revoked") {
+    h = "<div class='card ok'>" + TICK + "<h3>" + T.deleted + "</h3>" + T.proofL + "<b>" + cur.deletionProof + "</b></div>";
+  }
+  $("out").innerHTML = h;
+  renderSteps();
+  renderLog();
+  tick();
+}
+
+function onStatus() {
+  var T = t();
+  var d = new Date();
+  LOG.push({ time: pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()), status: cur.status });
+  paint();
+  var key = MAP[cur.status];
+  if (key) { say(T[key]); toast(T[key]); }
+}
+
+$("go").onclick = async function () {
+  var r = await fetch("/api/requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ purpose: $("purpose").value, overAsk: $("over").checked })
+  });
+  var d = await r.json();
+  if (!r.ok) {
+    toast(d.error);
+    return;
+  }
+  reqId = d.id;
+  $("qr").src = d.qr;
+  expiry = Date.now() + 24 * 3600 * 1000;
+  LOG = [];
+  cur = { status: "waiting" };
+  onStatus();
+  clearInterval(timer);
+  timer = setInterval(poll, 1500);
+};
+
+async function poll() {
+  var res = await fetch("/api/requests/" + reqId + "/status");
+  var d = await res.json();
+  if (d.status !== cur.status) {
+    cur = d;
+    onStatus();
+    if (d.status === "denied" || d.status === "revoked") { clearInterval(timer); }
+  }
+}
+
+$("lang").onchange = function () {
+  paint();
+  var key = MAP[cur.status];
+  if (key) { say(t()[key]); }
+};
+paint();
+</script>
+</body>
+</html>

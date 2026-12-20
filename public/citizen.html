@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guardian Wallet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="tri"></div>
+<header><div class="hin">
+<svg class="logo" viewBox="0 0 40 46"><path d="M20 2 36 8v14c0 11-7 19-16 22C11 41 4 33 4 22V8z" fill="#fff"/><path d="M12 23l6 6 11-13" stroke="#0E7C7B" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div><b id="title"></b><small id="sub"></small></div>
+</div></header>
+<div class="wrap">
+<div class="tools">
+<select id="lang"><option value="en">English</option><option value="ta">தமிழ்</option></select>
+<label><input type="checkbox" id="helper"> <span id="helperLbl"></span></label>
+</div>
+<div class="steps" id="steps"></div>
+<div class="row2">
+<button class="btn line" id="listenBtn"></button>
+<button class="btn line" id="micBtn"></button>
+</div>
+<div id="msg"></div>
+<div id="main"></div>
+<p class="foot" id="foot"></p>
+</div>
+<script>
+var $ = function (x) { return document.getElementById(x); };
+var id = new URLSearchParams(location.search).get("id");
+var data = null;
+var stage = "ask";
+var proof = "";
+
+var L = {
+  en: {
+    title: "Guardian Wallet",
+    sub: "Aadhaar Wallet ideathon concept",
+    foot: "Concept prototype. Not an official government site. All data is simulated.",
+    steps: ["Request", "Consent", "Receipt", "Deleted"],
+    helper: "A helper is assisting (Lakshmi)",
+    ask: function (p) { return "Ravi wants your name and photo for 1 day. Purpose: " + p + ". Allow?"; },
+    sharing: "Sharing: ",
+    blocked: "Blocked as not needed: ",
+    blockedSpeech: "Extra details were blocked.",
+    sayYes: "Say yes or no, or tap a button.",
+    listenBtn: "🔊 Listen again",
+    micBtn: "🎤 Speak your answer",
+    listening: "Listening... say yes or no",
+    heard: "Heard: ",
+    again: "Sorry, please say yes or no.",
+    noMic: "Voice input is not supported in this browser. Use Chrome or Edge, or tap the buttons.",
+    micErr: "Microphone problem: ",
+    noVoice: "Tamil voice is not installed on this device. The text still works.",
+    receipt: "Your receipt",
+    purposeL: "Purpose",
+    sharedL: "Shared",
+    untilL: "Until",
+    aadhaarNo: "Aadhaar number: not shared",
+    helperLog: "Helped by: Lakshmi (logged)",
+    exp: "Permission ends in ",
+    revoke: "Revoke now",
+    receiptSpeech: "Done. Your receipt is saved. Nothing else was shared. Say revoke to cancel.",
+    deleted: "Deleted. Proof: ",
+    deletedSpeech: "Deleted. Your data is removed.",
+    no: "You said no. Nothing was shared."
+  },
+  ta: {
+    title: "கார்டியன் வாலட்",
+    sub: "ஆதார் வாலட் ஐடியாத்தான் கருத்து",
+    foot: "கருத்து முன்மாதிரி. அரசு அதிகாரப்பூர்வ தளம் அல்ல. அனைத்து தரவும் போலியானது.",
+    steps: ["கோரிக்கை", "சம்மதம்", "ரசீது", "நீக்கம்"],
+    helper: "ஒரு உதவியாளர் உதவுகிறார் (லட்சுமி)",
+    ask: function (p) { return "ரவி உங்கள் பெயர் மற்றும் புகைப்படத்தை 1 நாளுக்கு கேட்கிறார். நோக்கம்: " + p + ". அனுமதிக்கவா?"; },
+    sharing: "பகிரப்படுவது: ",
+    blocked: "தேவையில்லை என்பதால் தடுக்கப்பட்டது: ",
+    blockedSpeech: "கூடுதல் விவரங்கள் தடுக்கப்பட்டன.",
+    sayYes: "சரி அல்லது வேண்டாம் என்று சொல்லுங்கள், அல்லது பொத்தானை அழுத்துங்கள்.",
+    listenBtn: "🔊 மீண்டும் கேள்",
+    micBtn: "🎤 உங்கள் பதிலைச் சொல்லுங்கள்",
+    listening: "கேட்கிறேன்... சரி அல்லது வேண்டாம் என்று சொல்லுங்கள்",
+    heard: "கேட்டது: ",
+    again: "மன்னிக்கவும், சரி அல்லது வேண்டாம் என்று சொல்லுங்கள்.",
+    noMic: "இந்த உலாவியில் குரல் உள்ளீடு இல்லை. Chrome அல்லது Edge பயன்படுத்துங்கள், அல்லது பொத்தான்களை அழுத்துங்கள்.",
+    micErr: "மைக் சிக்கல்: ",
+    noVoice: "இந்த சாதனத்தில் தமிழ் குரல் நிறுவப்படவில்லை. எழுத்து வேலை செய்யும்.",
+    receipt: "உங்கள் ரசீது",
+    purposeL: "நோக்கம்",
+    sharedL: "பகிரப்பட்டது",
+    untilL: "எப்போது வரை",
+    aadhaarNo: "ஆதார் எண்: பகிரப்படவில்லை",
+    helperLog: "உதவியவர்: லட்சுமி (பதிவு செய்யப்பட்டது)",
+    exp: "அனுமதி முடிய இன்னும் ",
+    revoke: "இப்போதே ரத்து செய்",
+    receiptSpeech: "முடிந்தது. உங்கள் ரசீது சேமிக்கப்பட்டது. வேறு எதுவும் பகிரப்படவில்லை. ரத்து செய்ய ரத்து என்று சொல்லுங்கள்.",
+    deleted: "நீக்கப்பட்டது. சான்று: ",
+    deletedSpeech: "நீக்கப்பட்டது. உங்கள் தரவு அழிக்கப்பட்டது.",
+    no: "நீங்கள் வேண்டாம் என்றீர்கள். எதுவும் பகிரப்படவில்லை."
+  }
+};
+
+var FN = {
+  name: ["name", "பெயர்"],
+  photo: ["photo", "புகைப்படம்"],
+  live: ["live-person check", "நேரடி நபர் சோதனை"],
+  address: ["address", "முகவரி"],
+  dob: ["date of birth", "பிறந்த தேதி"]
+};
+var PL = {
+  "Renting a room": "அறை வாடகைக்கு",
+  "Hiring a worker": "வேலைக்கு ஆள் எடுக்க",
+  "Clinic check-in": "கிளினிக் பதிவு"
+};
+var YES = ["சரி", "ஆம்", "அனுமதி", "சம்மதம்", "yes", "ok", "okay", "allow"];
+var NO = ["வேண்டாம்", "இல்லை", "மறு", "no", "deny"];
+var REV = ["ரத்து", "நீக்கு", "revoke", "cancel", "delete"];
+var TICK = "<svg class='tick' viewBox='0 0 52 52'><circle cx='26' cy='26' r='24' fill='none' stroke='#138808' stroke-width='3'/><path d='M14 27l8 8 16-17' fill='none' stroke='#138808' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+
+function lang() { return $("lang").value; }
+function t() { return L[lang()]; }
+function fn(k) { return FN[k] ? FN[k][lang() === "ta" ? 1 : 0] : k; }
+function pl() { return (lang() === "ta" && PL[data.purpose]) ? PL[data.purpose] : data.purpose; }
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+function setMsg(s) { $("msg").innerHTML = s ? "<div class='card'>" + s + "</div>" : ""; }
+function has(txt, words) {
+  for (var i = 0; i < words.length; i++) { if (txt.indexOf(words[i]) !== -1) return true; }
+  return false;
+}
+
+function say(text) {
+  try {
+    var code = lang() === "ta" ? "ta-IN" : "en-IN";
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = code;
+    var pre = code.slice(0, 2);
+    var v = speechSynthesis.getVoices().filter(function (x) {
+      return x.lang.toLowerCase().indexOf(pre) === 0;
+    })[0];
+    if (v) { u.voice = v; }
+    else if (lang() === "ta") { setMsg(t().noVoice); }
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function speechText() {
+  var T = t();
+  if (stage === "ask") {
+    return T.ask(pl()) + " " + (data.blocked.length ? T.blockedSpeech + " " : "") + T.sayYes;
+  }
+  if (stage === "receipt") return T.receiptSpeech;
+  if (stage === "deleted") return T.deletedSpeech;
+  return T.no;
+}
+
+function stepIdx() {
+  if (stage === "ask") return 0;
+  if (stage === "denied") return 1;
+  if (stage === "receipt") return 2;
+  return 4;
+}
+
+function renderSteps() {
+  var s = t().steps;
+  var i = stepIdx();
+  var h = "";
+  for (var k = 0; k < s.length; k++) {
+    var c = k < i ? "step done" : (k === i ? "step on" : "step");
+    h += "<div class='" + c + "'><div class='dot'>" + (k < i ? "✔" : (k + 1)) + "</div>" + s[k] + "</div>";
+  }
+  $("steps").innerHTML = h;
+}
+
+function tick() {
+  var e = $("cd");
+  if (!e || !data) return;
+  var ms = data.expiresAt - Date.now();
+  if (ms < 0) ms = 0;
+  var s = Math.floor(ms / 1000);
+  e.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
+}
+setInterval(tick, 1000);
+
+function render() {
+  var T = t();
+  $("title").textContent = T.title;
+  $("sub").textContent = T.sub;
+  $("foot").textContent = T.foot;
+  $("helperLbl").textContent = T.helper;
+  $("listenBtn").textContent = T.listenBtn;
+  $("micBtn").textContent = T.micBtn;
+  renderSteps();
+  if (!data) return;
+  var h = "";
+  var fields = data.fields.map(fn).join(", ");
+  if (stage === "ask") {
+    h += "<div class='card'><h3>" + T.ask(pl()) + "</h3>";
+    h += "<div>" + T.sharing + "<b>" + fields + "</b></div></div>";
+    if (data.blocked.length) {
+      h += "<div class='card warn'>⚠ " + T.blocked + "<b>" + data.blocked.map(fn).join(", ") + "</b></div>";
+    }
+    h += "<div class='yn'><button id='yes'>✔</button><button id='no'>✖</button></div>";
+  } else if (stage === "receipt") {
+    h += "<div class='card ok'>" + TICK + "<h3>" + T.receipt + "</h3>";
+    h += "<div class='row'><span>" + T.purposeL + "</span><b>" + pl() + "</b></div>";
+    h += "<div class='row'><span>" + T.sharedL + "</span><b>" + fields + "</b></div>";
+    h += "<div class='row'><span>" + T.untilL + "</span><b>" + new Date(data.expiresAt).toLocaleString("en-IN") + "</b></div>";
+    h += "<div class='row'><span>" + T.aadhaarNo + "</span></div>";
+    if ($("helper").checked) { h += "<div class='row'><span>" + T.helperLog + "</span></div>"; }
+    h += "<div class='count'>" + T.exp + "<span id='cd'></span></div></div>";
+    h += "<button class='btn danger' id='rev'>" + T.revoke + "</button>";
+  } else if (stage === "deleted") {
+    h += "<div class='card ok'>" + TICK + "<h3>" + T.deleted + proof + "</h3></div>";
+  } else {
+    h += "<div class='card bad'>" + T.no + "</div>";
+  }
+  $("main").innerHTML = h;
+  if ($("yes")) { $("yes").onclick = function () { consent(true); }; }
+  if ($("no")) { $("no").onclick = function () { consent(false); }; }
+  if ($("rev")) { $("rev").onclick = revoke; }
+  tick();
+}
+
+async function load() {
+  var r = await fetch("/api/requests/" + id);
+  if (!r.ok) { $("main").textContent = "Request not found"; return; }
+  data = await r.json();
+  render();
+  say(speechText());
+}
+
+async function consent(allow) {
+  var body = { allow: allow, helper: $("helper").checked ? "Lakshmi (service centre)" : null };
+  await fetch("/api/requests/" + id + "/consent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  stage = allow ? "receipt" : "denied";
+  render();
+  say(speechText());
+}
+
+async function revoke() {
+  var r = await fetch("/api/requests/" + id + "/revoke", { method: "POST" });
+  var d = await r.json();
+  proof = d.deletionProof;
+  stage = "deleted";
+  render();
+  say(speechText());
+}
+
+function handle(txt) {
+  if (stage === "ask") {
+    if (has(txt, NO)) { consent(false); }
+    else if (has(txt, YES)) { consent(true); }
+    else { say(t().again); }
+  } else if (stage === "receipt") {
+    if (has(txt, REV)) { revoke(); }
+  }
+}
+
+function listen() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { setMsg(t().noMic); return; }
+  var rec = new SR();
+  rec.lang = lang() === "ta" ? "ta-IN" : "en-IN";
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+  rec.onresult = function (e) {
+    var txt = "";
+    for (var i = 0; i < e.results[0].length; i++) { txt += " " + e.results[0][i].transcript; }
+    txt = txt.toLowerCase();
+    setMsg(t().heard + txt);
+    handle(txt);
+  };
+  rec.onerror = function (e) { setMsg(t().micErr + e.error); };
+  setMsg(t().listening);
+  rec.start();
+}
+
+$("listenBtn").onclick = function () { if (data) { say(speechText()); } };
+$("micBtn").onclick = listen;
+$("lang").onchange = function () { setMsg(""); render(); if (data) { say(speechText()); } };
+render();
+load();
+</script>
+</body>
+</html>
